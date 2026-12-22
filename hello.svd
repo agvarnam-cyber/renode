@@ -1,0 +1,715 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- hello.svd - minimal CMSIS-SVD for the hello.repl platform
+     (Cortex-M4 + IRQControllers.NVIC + UART.PL011 @ 0x40000000, uart -> nvic @ 0).
+
+     Written to match main_irq.c and main_tick.c: only the bit fields the
+     firmware actually touches are declared (IMSC/RIS/MIS/ICR RX=4 TX=5,
+     FR.TXFF=5, CR.UARTEN/TXE/RXE = 0/8/9, LCRH.WLEN = 6:5), plus the NVIC
+     word-0 bank the T1 readback check uses and the SysTick registers
+     main_tick.c calibrates from (CSR/RVR/CVR/CALIB at SCS offsets
+     0x10-0x1C, bits: ENABLE=0 TICKINT=1 CLKSOURCE=2 COUNTFLAG=16,
+     CALIB.TENMS=23:0 SKEW=30 NOREF=31).
+
+     WARNING: reading UART0.DR has a side effect - it pops the RX FIFO
+     (fifoSize=1 in this model). The Cortex-Debug PERIPHERALS view re-reads
+     every expanded register at each halt, so leave DR collapsed or you will
+     consume the T4 injected characters before the ISR gets them.
+-->
+<device schemaVersion="1.1" xmlns:xs="http://www.w3.org/2001/XMLSchema-instance" xs:noNamespaceSchemaLocation="CMSIS-SVD.xsd">
+  <vendor>SimDisp</vendor>
+  <name>HELLO_PL011</name>
+  <series>RenodeMinimalCM4</series>
+  <version>1.0</version>
+  <description>Minimal platform matching hello.repl: one PL011 UART at 0x40000000 wired to NVIC input 0, plus the Cortex-M NVIC register bank at 0xE000E000.</description>
+  <cpu>
+    <name>CM4</name>
+    <revision>r0p1</revision>
+    <endian>little</endian>
+    <mpuPresent>false</mpuPresent>
+    <fpuPresent>false</fpuPresent>
+    <nvicPrioBits>4</nvicPrioBits>
+  </cpu>
+  <deviceNumInterrupts>1</deviceNumInterrupts>
+  <addressUnitBits>8</addressUnitBits>
+  <width>32</width>
+  <size>32</size>
+  <access>read-write</access>
+  <resetValue>0x0</resetValue>
+  <peripherals>
+
+    <peripheral>
+      <name>UART0</name>
+      <version>1.0</version>
+      <description>PrimeCell PL011 UART (Renode UART.PL011). Interrupt flow used by main_irq.c: IMSC arms, RIS/MIS show status, ICR clears. Model specifics: each DR write transmits instantly and re-asserts TXRIS; RX interrupt is level-based and de-asserts when DR is read.</description>
+      <baseAddress>0x40000000</baseAddress>
+      <registers>
+
+        <register>
+          <name>DR</name>
+          <description>Data register. Read: oldest RX char (pops the FIFO - side effect). Write: transmit immediately (asserts TXRIS).</description>
+          <addressOffset>0x0</addressOffset>
+          <access>read-write</access>
+          <readAction>modify</readAction>
+          <fields>
+            <field>
+              <name>DATA</name>
+              <description>Read: oldest received char; write: char to transmit</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>8</bitWidth>
+            </field>
+          </fields>
+        </register>
+
+        <register>
+          <name>FR</name>
+          <description>Flag register (read-only).</description>
+          <addressOffset>0x18</addressOffset>
+          <access>read-only</access>
+          <fields>
+            <field>
+              <name>BUSY</name>
+              <description>UART busy</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+            <field>
+              <name>RXFE</name>
+              <description>RX FIFO empty</description>
+              <bitOffset>3</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+            <field>
+              <name>TXFF</name>
+              <description>TX FIFO full - polled by uart_putc before each write</description>
+              <bitOffset>5</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+            <field>
+              <name>TXFE</name>
+              <description>TX FIFO empty</description>
+              <bitOffset>7</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+          </fields>
+        </register>
+
+        <register>
+          <name>IBRD</name>
+          <description>Integer baud rate divisor (main_irq.c writes 8).</description>
+          <addressOffset>0x24</addressOffset>
+          <fields>
+            <field>
+              <name>BAUD_DIVINT</name>
+              <description>Integer part of baud rate divisor</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>12</bitWidth>
+            </field>
+          </fields>
+        </register>
+
+        <register>
+          <name>FBRD</name>
+          <description>Fractional baud rate divisor (main_irq.c writes 44).</description>
+          <addressOffset>0x28</addressOffset>
+          <fields>
+            <field>
+              <name>BAUD_DIVFRAC</name>
+              <description>Fractional part of baud rate divisor</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>6</bitWidth>
+            </field>
+          </fields>
+        </register>
+
+        <register>
+          <name>LCRH</name>
+          <description>Line control register (main_irq.c writes WLEN8, FIFOs off).</description>
+          <addressOffset>0x2C</addressOffset>
+          <fields>
+            <field>
+              <name>FEN</name>
+              <description>FIFO enable (model default: fifoSize=1)</description>
+              <bitOffset>4</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+            <field>
+              <name>WLEN</name>
+              <description>Word length (3 = 8 bits)</description>
+              <bitOffset>5</bitOffset>
+              <bitWidth>2</bitWidth>
+            </field>
+          </fields>
+        </register>
+
+        <register>
+          <name>CR</name>
+          <description>Control register (main_irq.c writes UARTEN|TXE|RXE - the write that asserts TXRIS in the model).</description>
+          <addressOffset>0x30</addressOffset>
+          <fields>
+            <field>
+              <name>UARTEN</name>
+              <description>UART enable</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+            <field>
+              <name>LBE</name>
+              <description>Loopback enable</description>
+              <bitOffset>7</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+            <field>
+              <name>TXE</name>
+              <description>Transmit enable</description>
+              <bitOffset>8</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+            <field>
+              <name>RXE</name>
+              <description>Receive enable</description>
+              <bitOffset>9</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+          </fields>
+        </register>
+
+        <register>
+          <name>IFLS</name>
+          <description>Interrupt FIFO level select (model: RX trigger at 1/2 of fifoSize=1).</description>
+          <addressOffset>0x34</addressOffset>
+          <fields>
+            <field>
+              <name>TXIFLSEL</name>
+              <description>TX interrupt FIFO level</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>3</bitWidth>
+            </field>
+            <field>
+              <name>RXIFLSEL</name>
+              <description>RX interrupt FIFO level</description>
+              <bitOffset>3</bitOffset>
+              <bitWidth>3</bitWidth>
+            </field>
+          </fields>
+        </register>
+
+        <register>
+          <name>IMSC</name>
+          <description>Interrupt mask set/clear. RXIM armed before T4, TXIM armed at T2 and masked again by the ISR when the message ends.</description>
+          <addressOffset>0x38</addressOffset>
+          <fields>
+            <field>
+              <name>RXIM</name>
+              <description>RX interrupt mask</description>
+              <bitOffset>4</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+            <field>
+              <name>TXIM</name>
+              <description>TX interrupt mask</description>
+              <bitOffset>5</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+          </fields>
+        </register>
+
+        <register>
+          <name>RIS</name>
+          <description>Raw interrupt status (read-only). Watch this before main copies it into ris_after.</description>
+          <addressOffset>0x3C</addressOffset>
+          <access>read-only</access>
+          <fields>
+            <field>
+              <name>RXRIS</name>
+              <description>RX raw interrupt status</description>
+              <bitOffset>4</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+            <field>
+              <name>TXRIS</name>
+              <description>TX raw interrupt status (0x20 after UARTEN is set)</description>
+              <bitOffset>5</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+          </fields>
+        </register>
+
+        <register>
+          <name>MIS</name>
+          <description>Masked interrupt status (read-only). Watch this before the ISR copies it into 'mis'.</description>
+          <addressOffset>0x40</addressOffset>
+          <access>read-only</access>
+          <fields>
+            <field>
+              <name>RXMIS</name>
+              <description>RX masked interrupt status</description>
+              <bitOffset>4</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+            <field>
+              <name>TXMIS</name>
+              <description>TX masked interrupt status</description>
+              <bitOffset>5</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+          </fields>
+        </register>
+
+        <register>
+          <name>ICR</name>
+          <description>Interrupt clear (write-only). ISR writes 0x20 (TXIC) after masking TXIM.</description>
+          <addressOffset>0x44</addressOffset>
+          <access>write-only</access>
+          <fields>
+            <field>
+              <name>RXIC</name>
+              <description>Clear RX raw status</description>
+              <bitOffset>4</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+            <field>
+              <name>TXIC</name>
+              <description>Clear TX raw status</description>
+              <bitOffset>5</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+          </fields>
+        </register>
+
+      </registers>
+    </peripheral>
+
+    <peripheral>
+      <name>NVIC</name>
+      <version>1.0</version>
+      <description>Cortex-M Nested Vectored Interrupt Controller (Renode IRQControllers.NVIC). The PL011 is wired to input 0, so all state lives in word 0 of each bank - these are exactly the registers main_irq.c's T1 check reads back. The SysTick block the same model implements at SCS offsets 0x10-0x1C is what main_tick.c runs the CPU tick on.</description>
+      <baseAddress>0xE000E000</baseAddress>
+      <registers>
+
+        <register>
+          <name>SYST_CSR</name>
+          <description>SysTick control and status (main_tick.c K1 writes 0x3 = ENABLE|TICKINT; CLKSOURCE reads 1 and ignores writes in the model).</description>
+          <addressOffset>0x10</addressOffset>
+          <fields>
+            <field>
+              <name>ENABLE</name>
+              <description>Counter enable</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+            <field>
+              <name>TICKINT</name>
+              <description>Pend SysTick (exception 15) on wrap</description>
+              <bitOffset>1</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+            <field>
+              <name>CLKSOURCE</name>
+              <description>Model: always 1 (NVIC systick clock), writes ignored</description>
+              <bitOffset>2</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+            <field>
+              <name>COUNTFLAG</name>
+              <description>Set on wrap; cleared by reading this register</description>
+              <bitOffset>16</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+          </fields>
+        </register>
+
+        <register>
+          <name>SYST_RVR</name>
+          <description>SysTick reload value = tick period in systick clocks minus 1 (main_tick.c: 0x3FFFFF = 10 ms; live-changeable, new value applies at the next wrap).</description>
+          <addressOffset>0x14</addressOffset>
+          <fields>
+            <field>
+              <name>RELOAD</name>
+              <description>24-bit reload value</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>24</bitWidth>
+            </field>
+          </fields>
+        </register>
+
+        <register>
+          <name>SYST_CVR</name>
+          <description>SysTick current value (read-only in effect; any write restarts the period). Watch it count down live between two halts.</description>
+          <addressOffset>0x18</addressOffset>
+          <fields>
+            <field>
+              <name>CURRENT</name>
+              <description>24-bit down-counter</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>24</bitWidth>
+            </field>
+          </fields>
+        </register>
+
+        <register>
+          <name>SYST_CALIB</name>
+          <description>SysTick calibration value (read-only). Model: TENMS = systick_frequency / 100, NOREF always 1 - the self-calibration source main_tick.c's K0 reads.</description>
+          <addressOffset>0x1C</addressOffset>
+          <access>read-only</access>
+          <fields>
+            <field>
+              <name>TENMS</name>
+              <description>Systick clocks per 10 ms (0x400000 at the model default 419430400 Hz)</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>24</bitWidth>
+            </field>
+            <field>
+              <name>SKEW</name>
+              <description>TENMS is not an exact divisor of the clock</description>
+              <bitOffset>30</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+            <field>
+              <name>NOREF</name>
+              <description>No separate reference clock (always 1 in the model)</description>
+              <bitOffset>31</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+          </fields>
+        </register>
+
+        <register>
+          <name>ISER0</name>
+          <description>Interrupt set-enable register 0 (word 0 = IRQ 0..31). T1 writes 1 to enable the PL011 IRQ and reads back 0x1.</description>
+          <addressOffset>0x100</addressOffset>
+          <fields>
+            <field>
+              <name>IRQ0</name>
+              <description>PL011 UART enable</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+          </fields>
+        </register>
+
+        <register>
+          <name>ICER0</name>
+          <description>Interrupt clear-enable register 0 (word 0 = IRQ 0..31).</description>
+          <addressOffset>0x180</addressOffset>
+          <fields>
+            <field>
+              <name>IRQ0</name>
+              <description>PL011 UART disable</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+          </fields>
+        </register>
+
+        <register>
+          <name>ISPR0</name>
+          <description>Interrupt set-pending register 0 (word 0 = IRQ 0..31).</description>
+          <addressOffset>0x200</addressOffset>
+          <fields>
+            <field>
+              <name>IRQ0</name>
+              <description>PL011 UART pending set</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+          </fields>
+        </register>
+
+        <register>
+          <name>ICPR0</name>
+          <description>Interrupt clear-pending register 0 (word 0 = IRQ 0..31).</description>
+          <addressOffset>0x280</addressOffset>
+          <fields>
+            <field>
+              <name>IRQ0</name>
+              <description>PL011 UART pending clear</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+          </fields>
+        </register>
+
+        <register>
+          <name>IABR0</name>
+          <description>Interrupt active register 0 (word 0 = IRQ 0..31). Read-only; bit reads 1 while the ISR is executing.</description>
+          <addressOffset>0x300</addressOffset>
+          <access>read-only</access>
+          <fields>
+            <field>
+              <name>IRQ0</name>
+              <description>PL011 UART active (1 = currently in UART0_IRQHandler)</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+          </fields>
+        </register>
+
+      </registers>
+    </peripheral>
+
+     <peripheral>
+      <name>SCB0</name>
+      <version>1.0</version>
+      <description>Infineon SCB I2C front-end (register map per cyip_scb.h, the SCB IP shared by PSoC 6 and Traveo II). Implemented by Python hooks (scb_i2c_model.py) installed by hello_i2c.resc - without them every register reads 0. Polled master subset: I2C master mode, 7-bit addressing.</description>
+      <baseAddress>0x40020000</baseAddress>
+      <registers>
+
+        <register>
+          <name>CTRL</name>
+          <description>Generic control. main_i2c.c writes MODE=I2C (01b) then ENABLED last, like PDL.</description>
+          <addressOffset>0x0</addressOffset>
+          <fields>
+            <field>
+              <name>MODE</name>
+              <description>0=SPI, 1=I2C, 3=UART</description>
+              <bitOffset>24</bitOffset>
+              <bitWidth>2</bitWidth>
+            </field>
+            <field>
+              <name>ENABLED</name>
+              <description>Block enable (write last, after configuration)</description>
+              <bitOffset>31</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+          </fields>
+        </register>
+
+        <register>
+          <name>I2C_CTRL</name>
+          <description>I2C control. Firmware sets MASTER_MODE only; phase oversampling is ignored by the model.</description>
+          <addressOffset>0x60</addressOffset>
+          <fields>
+            <field>
+              <name>HIGH_PHASE_OVS</name>
+              <description>SCL high phase oversampling (ignored by the model)</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>4</bitWidth>
+            </field>
+            <field>
+              <name>LOW_PHASE_OVS</name>
+              <description>SCL low phase oversampling (ignored by the model)</description>
+              <bitOffset>4</bitOffset>
+              <bitWidth>4</bitWidth>
+            </field>
+            <field>
+              <name>MASTER_MODE</name>
+              <description>Enable I2C master</description>
+              <bitOffset>31</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+          </fields>
+        </register>
+
+        <register>
+          <name>I2C_STATUS</name>
+          <description>I2C status (read-only): BUS_BUSY set from M_START to M_STOP; M_READ while a master read transfer is open.</description>
+          <addressOffset>0x64</addressOffset>
+          <access>read-only</access>
+          <fields>
+            <field>
+              <name>BUS_BUSY</name>
+              <description>Transfer in progress (1 between M_START and M_STOP)</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+            <field>
+              <name>M_READ</name>
+              <description>Master read transfer direction</description>
+              <bitOffset>5</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+          </fields>
+        </register>
+
+        <register>
+          <name>I2C_M_CMD</name>
+          <description>I2C master command (write-only). M_START pops the first TX byte as the address byte; M_STOP flushes the whole write to the slave (Renode I2C transaction abstraction).</description>
+          <addressOffset>0x68</addressOffset>
+          <access>write-only</access>
+          <fields>
+            <field>
+              <name>M_START</name>
+              <description>Generate START + send address byte from TX FIFO</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+            <field>
+              <name>M_ACK</name>
+              <description>ACK (ignored by the model without M_STOP)</description>
+              <bitOffset>2</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+            <field>
+              <name>M_NACK</name>
+              <description>NACK - send with M_STOP to end a read</description>
+              <bitOffset>3</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+            <field>
+              <name>M_STOP</name>
+              <description>Generate STOP, complete the transaction</description>
+              <bitOffset>4</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+          </fields>
+        </register>
+
+        <register>
+          <name>TX_FIFO_CTRL</name>
+          <description>TX FIFO control: trigger level + one-shot CLEAR.</description>
+          <addressOffset>0x204</addressOffset>
+          <fields>
+            <field>
+              <name>TRIGGER_LEVEL</name>
+              <description>INTR_TX.TRIGGER fires when USED is at or below this level</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>8</bitWidth>
+            </field>
+            <field>
+              <name>CLEAR</name>
+              <description>One-shot FIFO clear</description>
+              <bitOffset>16</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+          </fields>
+        </register>
+
+        <register>
+          <name>TX_FIFO_STATUS</name>
+          <description>TX FIFO fill level (read-only): bytes waiting (address byte + write data).</description>
+          <addressOffset>0x208</addressOffset>
+          <access>read-only</access>
+          <fields>
+            <field>
+              <name>USED</name>
+              <description>Bytes currently in the TX FIFO</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>9</bitWidth>
+            </field>
+          </fields>
+        </register>
+
+        <register>
+          <name>TX_FIFO_WR</name>
+          <description>TX FIFO write (write-only): first byte after M_START is the address byte, the rest is data.</description>
+          <addressOffset>0x240</addressOffset>
+          <access>write-only</access>
+          <fields>
+            <field>
+              <name>DATA</name>
+              <description>Byte to transmit</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>8</bitWidth>
+            </field>
+          </fields>
+        </register>
+
+        <register>
+          <name>RX_FIFO_CTRL</name>
+          <description>RX FIFO control: trigger level + one-shot CLEAR. Warning: CLEAR discards primed bytes already clocked into the FIFO - exactly like clearing a hardware FIFO after a receive.</description>
+          <addressOffset>0x304</addressOffset>
+          <fields>
+            <field>
+              <name>TRIGGER_LEVEL</name>
+              <description>INTR_RX.TRIGGER fires when USED reaches this level</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>8</bitWidth>
+            </field>
+            <field>
+              <name>CLEAR</name>
+              <description>One-shot FIFO clear (discards received data)</description>
+              <bitOffset>16</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+          </fields>
+        </register>
+
+        <register>
+          <name>RX_FIFO_STATUS</name>
+          <description>RX FIFO fill level (read-only): nonzero when a primed byte is ready.</description>
+          <addressOffset>0x308</addressOffset>
+          <access>read-only</access>
+          <fields>
+            <field>
+              <name>USED</name>
+              <description>Bytes currently in the RX FIFO</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>9</bitWidth>
+            </field>
+          </fields>
+        </register>
+
+        <register>
+          <name>RX_FIFO_RD</name>
+          <description>RX FIFO read: pops the oldest byte. WARNING - reading has a side effect, it pops the FIFO, and the PERIPHERALS view re-reads every expanded register at each halt: leave this collapsed or you consume primed bytes.</description>
+          <addressOffset>0x340</addressOffset>
+          <access>read-only</access>
+          <readAction>modify</readAction>
+          <fields>
+            <field>
+              <name>DATA</name>
+              <description>Oldest received byte (pops on read)</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>8</bitWidth>
+            </field>
+          </fields>
+        </register>
+
+        <register>
+          <name>INTR_M</name>
+          <description>Master interrupt status: I2C_NACK (unattached address), I2C_ACK (address accepted), I2C_STOP (transaction completed). Write 1 to clear.</description>
+          <addressOffset>0xF00</addressOffset>
+          <fields>
+            <field>
+              <name>I2C_NACK</name>
+              <description>Slave did not ACK the address</description>
+              <bitOffset>1</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+            <field>
+              <name>I2C_ACK</name>
+              <description>Slave ACKed the address</description>
+              <bitOffset>2</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+            <field>
+              <name>I2C_STOP</name>
+              <description>STOP condition generated</description>
+              <bitOffset>4</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+          </fields>
+        </register>
+
+        <register>
+          <name>INTR_M_MASKED</name>
+          <description>INTR_M gated by SCB_INTR_M_MASK (read-only). A real MCAL polls this; the model has no NVIC line yet.</description>
+          <addressOffset>0xF0C</addressOffset>
+          <access>read-only</access>
+          <fields>
+            <field>
+              <name>I2C_NACK</name>
+              <description>Masked NACK</description>
+              <bitOffset>1</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+            <field>
+              <name>I2C_ACK</name>
+              <description>Masked ACK</description>
+              <bitOffset>2</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+            <field>
+              <name>I2C_STOP</name>
+              <description>Masked STOP</description>
+              <bitOffset>4</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+          </fields>
+        </register>
+
+      </registers>
+    </peripheral>
+
+  </peripherals>
+</device>

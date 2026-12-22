@@ -1,0 +1,13 @@
+:name: Hello Cortex-M4 - UART interrupt test (SimDisp Renode tutorial)
+:description: Same platform as hello.resc, firmware (hello_irq.elf) verifies PL011 interrupts + Cortex-M NVIC
+
+using sysbus
+
+mach create
+machine LoadPlatformDescription @hello.repl
+
+showAnalyzer sysbus.uart
+
+sysbus LoadELF @hello_irq.elf
+
+start

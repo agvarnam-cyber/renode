@@ -1,0 +1,13 @@
+:name: Hello Cortex-M4 - SysTick / CPU tick rate test (SimDisp Renode tutorial)
+:description: Same platform as hello.resc, firmware (hello_tick.elf) verifies the SysTick exception (vector[15]) and adjusts the CPU tick rate live
+
+using sysbus
+
+mach create
+machine LoadPlatformDescription @hello.repl
+
+showAnalyzer sysbus.uart
+
+sysbus LoadELF @hello_tick.elf
+
+start

@@ -1,0 +1,34 @@
+:name: Hello Cortex-M4 - SCB-style I2C test (SimDisp Renode tutorial)
+:description: Same platform, firmware (hello_i2c.elf) drives the SCB I2C front-end against the mock deserializer slave at 0x40
+
+using sysbus
+
+mach create
+machine LoadPlatformDescription @hello.repl
+
+showAnalyzer sysbus.uart
+
+sysbus LoadELF @hello_i2c.elf
+
+include @scb_i2c_model.py
+
+python "import scb_i2c_model; scb_i2c_model.init(monitor.Machine); scb_i2c_model.prime(0x11, 0x22, 0x33)"
+
+set scbWriteHook """
+import scb_i2c_model
+value = scb_i2c_model.handle_write(machine, self, offset, value)
+"""
+set scbReadHook """
+import scb_i2c_model
+value = scb_i2c_model.handle_read(machine, self, offset, value)
+"""
+sysbus SetHookBeforePeripheralWrite sysbus.scb0 $scbWriteHook
+sysbus SetHookAfterPeripheralRead sysbus.scb0 $scbReadHook
+
+python """
+def mc_prime(*args):
+    import scb_i2c_model
+    scb_i2c_model.prime(*[int(str(a), 0) for a in args])
+"""
+
+start

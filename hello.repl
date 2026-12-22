@@ -1,0 +1,43 @@
+// hello.repl - minimal Cortex-M4 platform for Renode
+// Structure copied from renode's own platforms/cpus/stm32f4.repl,
+// stripped down to: CPU + NVIC + flash + RAM + one PL011 UART.
+
+nvic: IRQControllers.NVIC @ sysbus 0xE000E000
+    priorityMask: 0xF0
+    IRQ -> cpu@0
+
+cpu: CPU.CortexM @ sysbus
+    cpuType: "cortex-m4"
+    nvic: nvic
+
+flash: Memory.MappedMemory @ sysbus 0x00000000
+    size: 0x80000
+
+ram: Memory.MappedMemory @ sysbus 0x20000000
+    size: 0x20000
+
+uart: UART.PL011 @ sysbus 0x40000000
+    -> nvic @ 0
+
+// SCB-style I2C (Step 11). The SCB register front-end is a bus peripheral
+// whose raw backing reads 0 / discards writes - all SCB register semantics
+// live in the Python hooks installed by hello_i2c.resc (see scb_i2c_model.py).
+// A Python peripheral is required here, NOT Memory.MappedMemory: tlib CPUs
+// take a native fast path through MappedMemory regions that bypasses the
+// bus dispatch - and with it the hooks (verified on 1.17.1: Monitor-driven
+// accesses fired the hooks, CPU accesses silently did not).
+// Register map per Infineon cyip_scb.h - the SCB IP shared by PSoC 6 and
+// Traveo II (CYT3DL): I2C_CTRL @ 0x60, I2C_STATUS @ 0x64, I2C_M_CMD @ 0x68,
+// TX_FIFO_STATUS @ 0x208, TX_FIFO_WR @ 0x240, RX_FIFO_STATUS @ 0x308,
+// RX_FIFO_RD @ 0x340, INTR_M @ 0xF00, INTR_TX @ 0xF80, INTR_RX @ 0xFC0.
+scb0: Python.PythonPeripheral @ sysbus 0x40020000
+    size: 0x1000
+    script: "if request.IsRead: request.Value = 0"
+
+// The I2C bus behind the SCB front-end. i2c0 is Renode's own I2C bus
+// implementation (its STM32 registers are never touched by our firmware -
+// the SCB front-end drives the bus objects directly); the dummy slave at
+// 0x40 is the seat of the future MAX96754 deserializer model.
+i2c0: I2C.STM32F1_I2C @ sysbus 0x40021000
+
+i2cdummy: Mocks.DummyI2CSlave @ i2c0 0x40

@@ -1,0 +1,31 @@
+{
+    "version": "0.2.0",
+    "inputs": [
+        {
+            "type": "pickString",
+            "id": "elfChoice",
+            "description": "Which firmware do you want to debug?",
+            "options": [
+                "hello.elf",
+                "hello_irq.elf",
+                "hello_tick.elf",
+                "hello_i2c.elf"
+            ],
+            "default": "hello.elf"
+        }
+    ],
+    "configurations": [
+        {
+            "name": "Renode debug (choose ELF)",
+            "type": "cortex-debug",
+            "request": "launch",
+            "servertype": "external",
+            "executable": "${workspaceFolder}/${input:elfChoice}",
+            "svdFile": "${workspaceFolder}/hello.svd",
+            "gdbPath": "arm-none-eabi-gdb",
+            "gdbTarget": "localhost:3333",
+            "runToEntryPoint": "main",
+            "showDevDebugOutput": "none"
+        }
+    ]
+}

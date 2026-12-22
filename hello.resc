@@ -1,0 +1,13 @@
+:name: Hello Cortex-M4 (SimDisp Renode tutorial)
+:description: Minimal Cortex-M4 "Hello World" - custom platform + self-built ELF
+
+using sysbus
+
+mach create
+machine LoadPlatformDescription @hello.repl
+
+showAnalyzer sysbus.uart
+
+sysbus LoadELF @hello.elf
+
+start

@@ -1,0 +1,102 @@
+
+Discarded input sections
+
+ .data          0x00000000        0x0 C:\Users\vganeshk\AppData\Local\Temp\ccvqg6Ro.o
+
+Memory Configuration
+
+Name             Origin             Length             Attributes
+FLASH            0x00000000         0x00080000         xr
+RAM              0x20000000         0x00020000         xrw
+*default*        0x00000000         0xffffffff
+
+Linker script and memory map
+
+LOAD C:\Users\vganeshk\AppData\Local\Temp\ccvqg6Ro.o
+
+.text           0x00000000      0x500
+ *(.isr_vector)
+ .isr_vector    0x00000000       0x44 C:\Users\vganeshk\AppData\Local\Temp\ccvqg6Ro.o
+                0x00000000                vectors
+ *(.text*)
+ .text          0x00000044      0x270 C:\Users\vganeshk\AppData\Local\Temp\ccvqg6Ro.o
+                0x00000044                Default_Handler
+                0x0000010c                SysTick_Handler
+                0x0000011c                main
+                0x00000280                Reset_Handler
+ *(.rodata*)
+ .rodata.str1.4
+                0x000002b4      0x237 C:\Users\vganeshk\AppData\Local\Temp\ccvqg6Ro.o
+                                0x23b (size before relaxing)
+ *fill*         0x000004eb        0x1 
+ .rodata        0x000004ec       0x11 C:\Users\vganeshk\AppData\Local\Temp\ccvqg6Ro.o
+                0x00000500                        . = ALIGN (0x4)
+ *fill*         0x000004fd        0x3 
+
+.glue_7         0x00000500        0x0
+ .glue_7        0x00000500        0x0 linker stubs
+
+.glue_7t        0x00000500        0x0
+ .glue_7t       0x00000500        0x0 linker stubs
+
+.vfp11_veneer   0x00000500        0x0
+ .vfp11_veneer  0x00000500        0x0 linker stubs
+
+.v4_bx          0x00000500        0x0
+ .v4_bx         0x00000500        0x0 linker stubs
+
+.iplt           0x00000500        0x0
+ .iplt          0x00000500        0x0 C:\Users\vganeshk\AppData\Local\Temp\ccvqg6Ro.o
+
+.igot.plt       0x00000500        0x0
+ .igot.plt      0x00000500        0x0 C:\Users\vganeshk\AppData\Local\Temp\ccvqg6Ro.o
+
+.rel.dyn        0x00000500        0x0
+ .rel.iplt      0x00000500        0x0 C:\Users\vganeshk\AppData\Local\Temp\ccvqg6Ro.o
+
+.bss            0x20000000        0x8
+                0x20000000                        _sbss = .
+ *(.bss*)
+ .bss           0x20000000        0x8 C:\Users\vganeshk\AppData\Local\Temp\ccvqg6Ro.o
+                0x20000000                unexpected_exceptions
+                0x20000004                os_ticks
+ *(COMMON)
+                0x20000008                        . = ALIGN (0x4)
+                0x20000008                        _ebss = .
+                0x20020000                        _estack = (ORIGIN (RAM) + LENGTH (RAM))
+OUTPUT(hello_tick.elf elf32-littlearm)
+LOAD linker stubs
+
+.debug_info     0x00000000      0x56f
+ .debug_info    0x00000000      0x56f C:\Users\vganeshk\AppData\Local\Temp\ccvqg6Ro.o
+
+.debug_abbrev   0x00000000      0x1af
+ .debug_abbrev  0x00000000      0x1af C:\Users\vganeshk\AppData\Local\Temp\ccvqg6Ro.o
+
+.debug_loclists
+                0x00000000      0x163
+ .debug_loclists
+                0x00000000      0x163 C:\Users\vganeshk\AppData\Local\Temp\ccvqg6Ro.o
+
+.debug_aranges  0x00000000       0x20
+ .debug_aranges
+                0x00000000       0x20 C:\Users\vganeshk\AppData\Local\Temp\ccvqg6Ro.o
+
+.debug_line     0x00000000      0x27c
+ .debug_line    0x00000000      0x27c C:\Users\vganeshk\AppData\Local\Temp\ccvqg6Ro.o
+
+.debug_str      0x00000000      0x17c
+ .debug_str     0x00000000      0x17c C:\Users\vganeshk\AppData\Local\Temp\ccvqg6Ro.o
+                                0x19b (size before relaxing)
+
+.comment        0x00000000       0x46
+ .comment       0x00000000       0x46 C:\Users\vganeshk\AppData\Local\Temp\ccvqg6Ro.o
+                                 0x47 (size before relaxing)
+
+.ARM.attributes
+                0x00000000       0x2e
+ .ARM.attributes
+                0x00000000       0x2e C:\Users\vganeshk\AppData\Local\Temp\ccvqg6Ro.o
+
+.debug_frame    0x00000000       0xd0
+ .debug_frame   0x00000000       0xd0 C:\Users\vganeshk\AppData\Local\Temp\ccvqg6Ro.o
